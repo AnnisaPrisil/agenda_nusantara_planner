@@ -1,24 +1,42 @@
 import 'package:flutter/material.dart';
 
-class AppColors {
-  // Primary Palette
-  static const Color darkBrown = Color(0xFF3E1C00);
-  static const Color brown = Color(0xFF7B3F00);
-  static const Color gold = Color(0xFFD4A017);
-  static const Color yellow = Color(0xFFF5C842);
-  static const Color orange = Color(0xFFE07B39);
-  static const Color teal = Color(0xFF2A7F62);
-  static const Color cream = Color(0xFFFDF6EC);
-  static const Color white = Color(0xFFFFFFFF);
+// ============================================================
+// PALET WARNA: California Beaches
+// #FFC067 = Sandy Gold (warm accent)
+// #66F4FF = Aqua Cyan (bright accent)
+// #66C4FF = Sky Blue (primary)
+// #7D99AA = Steel Blue (secondary/muted)
+// ============================================================
 
-  // Functional Colors
-  static const Color important = Color(0xFFE07B39);   // orange untuk penting
-  static const Color normal = Color(0xFF2A7F62);       // teal untuk biasa
-  static const Color cardBg = Color(0xFFFFFAF0);
-  static const Color divider = Color(0xFFE8D5B7);
-  static const Color textPrimary = Color(0xFF3E1C00);
-  static const Color textSecondary = Color(0xFF7B5C3E);
-  static const Color textHint = Color(0xFFBFA880);
+class AppColors {
+  // California Beaches Palette
+  static const Color sandy     = Color(0xFFFFC067); // Sandy Gold
+  static const Color aqua      = Color(0xFF66F4FF); // Aqua Cyan
+  static const Color skyBlue   = Color(0xFF66C4FF); // Sky Blue (primary)
+  static const Color steel     = Color(0xFF7D99AA); // Steel Blue (secondary)
+
+  // Derived / supporting colors
+  static const Color white     = Color(0xFFFFFFFF);
+  static const Color background= Color(0xFFF0F8FF); // Alice Blue - latar lembut
+  static const Color cardBg    = Color(0xFFFFFFFF);
+  static const Color divider   = Color(0xFFD6EAF8);
+
+  // Category colors
+  static const Color important = Color(0xFFFF7B7B); // merah soft untuk penting
+  static const Color normal    = Color(0xFF66C4FF); // biru sky untuk biasa
+
+  // Text
+  static const Color textPrimary   = Color(0xFF1A3A4A); // dark navy
+  static const Color textSecondary = Color(0xFF5A7A8A); // steel muted
+  static const Color textHint      = Color(0xFFAAC4D0); // light steel
+
+  // Alias agar tidak perlu ubah referensi lama di file lain
+  static const Color teal      = skyBlue;
+  static const Color gold      = sandy;
+  static const Color orange    = Color(0xFFFF7B7B);
+  static const Color darkBrown = Color(0xFF1A3A4A);
+  static const Color brown     = steel;
+  static const Color cream     = background;
 }
 
 class AppTheme {
@@ -26,33 +44,38 @@ class AppTheme {
         useMaterial3: true,
         fontFamily: 'Roboto',
         colorScheme: ColorScheme.fromSeed(
-          seedColor: AppColors.teal,
-          primary: AppColors.teal,
-          secondary: AppColors.gold,
-          surface: AppColors.cream,
-          background: AppColors.cream,
+          seedColor: AppColors.skyBlue,
+          primary: AppColors.skyBlue,
+          secondary: AppColors.sandy,
+          surface: AppColors.background,
+          background: AppColors.background,
         ),
-        scaffoldBackgroundColor: AppColors.cream,
+        scaffoldBackgroundColor: AppColors.background,
+
+        // AppBar biru sky modern
         appBarTheme: const AppBarTheme(
-          backgroundColor: AppColors.darkBrown,
-          foregroundColor: AppColors.cream,
+          backgroundColor: AppColors.skyBlue,
+          foregroundColor: AppColors.white,
           elevation: 0,
           centerTitle: true,
           titleTextStyle: TextStyle(
-            color: AppColors.cream,
+            color: AppColors.white,
             fontSize: 18,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.5,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.3,
           ),
         ),
+
+        // Tombol utama
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.teal,
+            backgroundColor: AppColors.skyBlue,
             foregroundColor: AppColors.white,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(14),
             ),
-            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 24),
+            padding:
+                const EdgeInsets.symmetric(vertical: 14, horizontal: 24),
             textStyle: const TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w600,
@@ -60,6 +83,8 @@ class AppTheme {
             ),
           ),
         ),
+
+        // Input field
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
           fillColor: AppColors.white,
@@ -73,11 +98,16 @@ class AppTheme {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: AppColors.teal, width: 2),
+            borderSide:
+                const BorderSide(color: AppColors.skyBlue, width: 2),
           ),
-          labelStyle: const TextStyle(color: AppColors.textSecondary),
-          hintStyle: const TextStyle(color: AppColors.textHint),
+          labelStyle:
+              const TextStyle(color: AppColors.textSecondary),
+          hintStyle:
+              const TextStyle(color: AppColors.textHint),
         ),
+
+        // Card
         cardTheme: CardThemeData(
           color: AppColors.cardBg,
           elevation: 2,

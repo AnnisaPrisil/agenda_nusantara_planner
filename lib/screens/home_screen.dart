@@ -3,44 +3,56 @@ import 'package:intl/intl.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../theme/app_theme.dart';
 import '../database/db_helper.dart';
-import 'add_task_screen.dart';
-import 'task_list_screen.dart';
-import 'settings_screen.dart';
+import '../model/task_model.dart';
+
+// ============================================================
+// HomeScreen: Halaman Beranda
+// - Greeting + nama user
+// - Card ringkasan tugas (selesai / belum)
+// - Statistik bar chart (Penyelesaian tugas harian)
+// - Klasifikasi tugas 30 hari ke depan
+// ============================================================
 
 class HomeScreen extends StatefulWidget {
   final String username;
   const HomeScreen({super.key, required this.username});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  State<HomeScreen> createState() => HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+// State dibuat public agar MainScreen bisa memanggil loadData()
+class HomeScreenState extends State<HomeScreen> {
   int _totalDone = 0;
   int _totalNotDone = 0;
   Map<String, int> _chartData = {};
+  List<Task> _next30Tasks = [];
   bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
-    _loadData();
+    loadData();
   }
 
-  Future<void> _loadData() async {
+  // Public agar bisa dipanggil dari MainScreen
+  Future<void> loadData() async {
     setState(() => _isLoading = true);
     final db = DBHelper();
     final done = await db.countDone();
     final notDone = await db.countNotDone();
     final chart = await db.getDonePerDay();
+    final next30 = await db.getTasksNext30Days();
     setState(() {
       _totalDone = done;
       _totalNotDone = notDone;
       _chartData = chart;
+      _next30Tasks = next30;
       _isLoading = false;
     });
   }
 
+  // Sapaan berdasarkan jam device
   String _getGreeting() {
     final hour = DateTime.now().hour;
     if (hour < 12) return 'Selamat Pagi';
@@ -51,47 +63,49 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
-    final dateStr = DateFormat('EEEE, d MMMM yyyy', 'id_ID').format(now);
+    final dateStr =
+        DateFormat('EEEE, d MMMM yyyy', 'id_ID').format(DateTime.now());
 
     return Scaffold(
-      backgroundColor: AppColors.cream,
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: RefreshIndicator(
-          onRefresh: _loadData,
-          color: AppColors.teal,
+          onRefresh: loadData,
+          color: AppColors.skyBlue,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Header
+                // ── Header gradient ──
                 _buildHeader(dateStr),
 
                 const SizedBox(height: 20),
 
-                // Stats Cards
+                // ── Card ringkasan ──
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: _isLoading
-                      ? const Center(child: CircularProgressIndicator())
+                      ? const Center(
+                          child: CircularProgressIndicator(
+                              color: AppColors.skyBlue))
                       : _buildStatsRow(),
                 ),
 
                 const SizedBox(height: 20),
 
-                // Chart
+                // ── Grafik bar chart ──
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: _buildChartCard(),
                 ),
 
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
 
-                // Menu Buttons
+                // ── Klasifikasi 30 hari ke depan ──
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: _buildMenuGrid(),
+                  child: _buildClassificationSection(),
                 ),
 
                 const SizedBox(height: 30),
@@ -103,64 +117,66 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  // ── HEADER ───────────────────────────────────────────────
   Widget _buildHeader(String dateStr) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
       decoration: const BoxDecoration(
-        color: AppColors.darkBrown,
+        // Gradient California Beaches
+        gradient: LinearGradient(
+          colors: [Color(0xFF66C4FF), Color(0xFF66F4FF)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
         borderRadius: BorderRadius.only(
           bottomLeft: Radius.circular(32),
           bottomRight: Radius.circular(32),
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${_getGreeting()}, ${widget.username}! 👋',
-                    style: const TextStyle(
-                      color: AppColors.gold,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    dateStr,
-                    style: TextStyle(
-                      color: AppColors.cream.withOpacity(0.7),
-                      fontSize: 13,
-                    ),
-                  ),
-                ],
-              ),
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: AppColors.gold.withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(12),
+              Text(
+                '${_getGreeting()}, ${widget.username}! 👋',
+                style: const TextStyle(
+                  color: AppColors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
                 ),
-                child: const Icon(
-                  Icons.checklist_rounded,
-                  color: AppColors.gold,
-                  size: 26,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                dateStr,
+                style: TextStyle(
+                  color: AppColors.white.withOpacity(0.8),
+                  fontSize: 13,
                 ),
               ),
             ],
+          ),
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: AppColors.white.withOpacity(0.25),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Icon(
+              Icons.checklist_rounded,
+              color: AppColors.white,
+              size: 26,
+            ),
           ),
         ],
       ),
     );
   }
 
+  // ── STATS ROW ─────────────────────────────────────────────
   Widget _buildStatsRow() {
     return Row(
       children: [
@@ -169,8 +185,7 @@ class _HomeScreenState extends State<HomeScreen> {
             label: 'Tugas Selesai',
             value: _totalDone.toString(),
             icon: Icons.check_circle_outline_rounded,
-            color: AppColors.teal,
-            bgColor: AppColors.teal.withOpacity(0.08),
+            color: AppColors.skyBlue,
           ),
         ),
         const SizedBox(width: 14),
@@ -179,8 +194,7 @@ class _HomeScreenState extends State<HomeScreen> {
             label: 'Belum Selesai',
             value: _totalNotDone.toString(),
             icon: Icons.pending_outlined,
-            color: AppColors.orange,
-            bgColor: AppColors.orange.withOpacity(0.08),
+            color: AppColors.sandy,
           ),
         ),
       ],
@@ -192,17 +206,16 @@ class _HomeScreenState extends State<HomeScreen> {
     required String value,
     required IconData icon,
     required Color color,
-    required Color bgColor,
   }) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: AppColors.white,
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
-            color: color.withOpacity(0.1),
-            blurRadius: 12,
+            color: color.withOpacity(0.12),
+            blurRadius: 14,
             offset: const Offset(0, 4),
           ),
         ],
@@ -213,7 +226,7 @@ class _HomeScreenState extends State<HomeScreen> {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: bgColor,
+              color: color.withOpacity(0.12),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(icon, color: color, size: 20),
@@ -222,7 +235,7 @@ class _HomeScreenState extends State<HomeScreen> {
           Text(
             value,
             style: TextStyle(
-              fontSize: 28,
+              fontSize: 30,
               fontWeight: FontWeight.w800,
               color: color,
             ),
@@ -241,6 +254,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  // ── BAR CHART ─────────────────────────────────────────────
   Widget _buildChartCard() {
     return Container(
       padding: const EdgeInsets.all(18),
@@ -249,8 +263,8 @@ class _HomeScreenState extends State<HomeScreen> {
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
-            color: AppColors.brown.withOpacity(0.08),
-            blurRadius: 12,
+            color: AppColors.skyBlue.withOpacity(0.08),
+            blurRadius: 14,
             offset: const Offset(0, 4),
           ),
         ],
@@ -258,47 +272,33 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Judul chart
           Row(
             children: [
               Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: AppColors.gold.withOpacity(0.15),
+                  color: AppColors.aqua.withOpacity(0.3),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: const Icon(Icons.bar_chart_rounded,
-                    color: AppColors.gold, size: 18),
+                    color: AppColors.skyBlue, size: 18),
               ),
               const SizedBox(width: 10),
               const Text(
-                'Tugas Selesai / Hari',
+                'Penyelesaian tugas harian',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary,
                 ),
               ),
-              const Spacer(),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.teal.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Text(
-                  'BONUS',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.teal,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-              ),
             ],
           ),
+
           const SizedBox(height: 16),
+
+          // Bar chart (fl_chart)
           SizedBox(
             height: 140,
             child: _chartData.isEmpty
@@ -382,7 +382,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         show: true,
                         drawVerticalLine: false,
                         getDrawingHorizontalLine: (value) => FlLine(
-                          color: AppColors.divider.withOpacity(0.5),
+                          color: AppColors.divider.withOpacity(0.6),
                           strokeWidth: 1,
                         ),
                       ),
@@ -397,7 +397,15 @@ class _HomeScreenState extends State<HomeScreen> {
                           barRods: [
                             BarChartRodData(
                               toY: entry.value.value.toDouble(),
-                              color: AppColors.teal,
+                              // Gradasi aqua → sky blue
+                              gradient: const LinearGradient(
+                                colors: [
+                                  Color(0xFF66C4FF),
+                                  Color(0xFF66F4FF),
+                                ],
+                                begin: Alignment.bottomCenter,
+                                end: Alignment.topCenter,
+                              ),
                               width: 18,
                               borderRadius: const BorderRadius.only(
                                 topLeft: Radius.circular(6),
@@ -415,129 +423,173 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildMenuGrid() {
-    final menus = [
-      {
-        'label': 'Tambah Tugas\nPenting',
-        'icon': Icons.priority_high_rounded,
-        'color': AppColors.orange,
-        'bgColor': AppColors.orange.withOpacity(0.1),
-        'kategori': 'penting',
-      },
-      {
-        'label': 'Tambah Tugas\nBiasa',
-        'icon': Icons.add_task_rounded,
-        'color': AppColors.teal,
-        'bgColor': AppColors.teal.withOpacity(0.1),
-        'kategori': 'biasa',
-      },
-      {
-        'label': 'Daftar\nTugas',
-        'icon': Icons.format_list_bulleted_rounded,
-        'color': AppColors.brown,
-        'bgColor': AppColors.brown.withOpacity(0.1),
-        'kategori': null,
-      },
-      {
-        'label': 'Pengaturan',
-        'icon': Icons.settings_outlined,
-        'color': AppColors.gold,
-        'bgColor': AppColors.gold.withOpacity(0.1),
-        'kategori': null,
-      },
-    ];
+  // ── KLASIFIKASI 30 HARI ───────────────────────────────────
+  Widget _buildClassificationSection() {
+    // Pisahkan berdasarkan kategori
+    final penting =
+        _next30Tasks.where((t) => t.kategori == 'penting').toList();
+    final biasa =
+        _next30Tasks.where((t) => t.kategori == 'biasa').toList();
 
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        crossAxisSpacing: 14,
-        mainAxisSpacing: 14,
-        childAspectRatio: 1.1,
-      ),
-      itemCount: menus.length,
-      itemBuilder: (context, index) {
-        final menu = menus[index];
-        return _buildMenuCard(
-          label: menu['label'] as String,
-          icon: menu['icon'] as IconData,
-          color: menu['color'] as Color,
-          bgColor: menu['bgColor'] as Color,
-          onTap: () async {
-            if (menu['kategori'] != null) {
-              await Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => AddTaskScreen(
-                    kategori: menu['kategori'] as String,
-                  ),
-                ),
-              );
-              _loadData();
-            } else if (index == 2) {
-              await Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const TaskListScreen()),
-              );
-              _loadData();
-            } else if (index == 3) {
-              await Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const SettingsScreen()),
-              );
-            }
-          },
-        );
-      },
+    // Deadline terdekat = tugas pertama (sudah urut by due_date ASC)
+    final deadline = _next30Tasks.isNotEmpty ? _next30Tasks.first : null;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Judul section
+        Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: AppColors.sandy.withOpacity(0.2),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Icon(Icons.calendar_month_rounded,
+                  color: AppColors.sandy, size: 18),
+            ),
+            const SizedBox(width: 10),
+            const Text(
+              'Klasifikasi Tugas 30 Hari ke Depan',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 12),
+
+        // 3 classification cards horizontal
+        Row(
+          children: [
+            // Penting
+            Expanded(
+              child: _buildClassCard(
+                icon: Icons.priority_high_rounded,
+                label: 'Penting',
+                count: penting.length,
+                color: AppColors.important,
+              ),
+            ),
+            const SizedBox(width: 10),
+            // Biasa
+            Expanded(
+              child: _buildClassCard(
+                icon: Icons.task_alt_rounded,
+                label: 'Biasa',
+                count: biasa.length,
+                color: AppColors.skyBlue,
+              ),
+            ),
+            const SizedBox(width: 10),
+            // Deadline terdekat
+            Expanded(
+              child: _buildDeadlineCard(deadline),
+            ),
+          ],
+        ),
+      ],
     );
   }
 
-  Widget _buildMenuCard({
-    required String label,
+  Widget _buildClassCard({
     required IconData icon,
+    required String label,
+    required int count,
     required Color color,
-    required Color bgColor,
-    required VoidCallback onTap,
   }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: AppColors.white,
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: [
-            BoxShadow(
-              color: color.withOpacity(0.12),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: color.withOpacity(0.1),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Icon(icon, color: color, size: 22),
+          const SizedBox(height: 8),
+          Text(
+            count.toString(),
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              color: color,
             ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: bgColor,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: color, size: 24),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 11,
+              color: AppColors.textSecondary,
+              fontWeight: FontWeight.w500,
             ),
-            Text(
-              label,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
-                height: 1.4,
-              ),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDeadlineCard(Task? task) {
+    String deadlineText = '-';
+    if (task != null) {
+      try {
+        final d = DateTime.parse(task.dueDate);
+        deadlineText = DateFormat('dd MMM', 'id_ID').format(d);
+      } catch (_) {
+        deadlineText = task.dueDate;
+      }
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.steel.withOpacity(0.1),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          const Icon(Icons.alarm_rounded,
+              color: AppColors.steel, size: 22),
+          const SizedBox(height: 8),
+          Text(
+            deadlineText,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: AppColors.steel,
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 2),
+          const Text(
+            'Terdekat',
+            style: TextStyle(
+              fontSize: 11,
+              color: AppColors.textSecondary,
+              fontWeight: FontWeight.w500,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
       ),
     );
   }

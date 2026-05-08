@@ -12,7 +12,17 @@ class TaskCard extends StatelessWidget {
 	@override
 	Widget build(BuildContext context) {
 		final isPenting = task.kategori == 'penting';
-		final categoryColor = isPenting ? AppColors.orange : AppColors.teal;
+		final isBiasa = task.kategori == 'biasa';
+		final categoryLabel = isPenting
+				? 'Penting'
+				: isBiasa
+						? 'Biasa'
+						: 'Tidak ada kategori';
+		final categoryColor = isPenting
+				? AppColors.orange
+				: isBiasa
+						? AppColors.teal
+						: AppColors.steel;
 		final isDone = task.isDone == 1;
 		final hasDescription = task.deskripsi.trim().isNotEmpty;
 
@@ -121,7 +131,7 @@ class TaskCard extends StatelessWidget {
 														borderRadius: BorderRadius.circular(4),
 													),
 													child: Text(
-														isPenting ? 'Penting' : 'Biasa',
+														categoryLabel,
 														style: TextStyle(
 															fontSize: 10,
 															fontWeight: FontWeight.w600,

@@ -4,6 +4,12 @@ import '../database/db_helper.dart';
 import '../model/task_model.dart';
 import '../widgets/task_card.dart';
 
+// ============================================================
+// TaskListScreen: Halaman list tugas (full screen)
+// Dipertahankan sebagai fallback. Alur utama sudah via
+// TaskScreen (bottom nav tab kedua).
+// ============================================================
+
 class TaskListScreen extends StatefulWidget {
   const TaskListScreen({super.key});
 
@@ -23,8 +29,7 @@ class _TaskListScreenState extends State<TaskListScreen> {
 
   Future<void> _loadTasks() async {
     setState(() => _isLoading = true);
-    final db = DBHelper();
-    final tasks = await db.getAllTasks();
+    final tasks = await DBHelper().getAllTasks();
     setState(() {
       _tasks = tasks;
       _isLoading = false;
@@ -32,42 +37,37 @@ class _TaskListScreenState extends State<TaskListScreen> {
   }
 
   Future<void> _toggleDone(Task task) async {
-    final db = DBHelper();
-    final newStatus = task.isDone == 1 ? 0 : 1;
-    await db.toggleTaskDone(task.id!, newStatus);
+    await DBHelper().toggleTaskDone(
+        task.id!, task.isDone == 1 ? 0 : 1);
     _loadTasks();
   }
 
   Future<void> _deleteTask(Task task) async {
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text(
-          'Hapus Tugas?',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
+      builder: (_) => AlertDialog(
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18)),
+        title: const Text('Hapus Tugas?',
+            style: TextStyle(
+                color: AppColors.textPrimary,
+                fontWeight: FontWeight.w700)),
         content: Text(
-          'Tugas "${task.judul}" akan dihapus permanen.',
+          '"${task.judul}" akan dihapus permanen.',
           style: const TextStyle(color: AppColors.textSecondary),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text(
-              'Batal',
-              style: TextStyle(color: AppColors.textSecondary),
-            ),
+            child: const Text('Batal',
+                style: TextStyle(color: AppColors.textSecondary)),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red.shade600,
+              backgroundColor: Colors.red.shade500,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8)),
+                  borderRadius: BorderRadius.circular(10)),
             ),
             child: const Text('Hapus'),
           ),
@@ -76,17 +76,16 @@ class _TaskListScreenState extends State<TaskListScreen> {
     );
 
     if (confirm == true) {
-      final db = DBHelper();
-      await db.deleteTask(task.id!);
+      await DBHelper().deleteTask(task.id!);
       _loadTasks();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: const Text('Tugas berhasil dihapus'),
-          backgroundColor: Colors.red.shade600,
+          backgroundColor: Colors.red.shade500,
           behavior: SnackBarBehavior.floating,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10)),
           margin: const EdgeInsets.all(16),
         ),
       );
@@ -96,10 +95,10 @@ class _TaskListScreenState extends State<TaskListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.cream,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: AppColors.darkBrown,
-        foregroundColor: AppColors.cream,
+        backgroundColor: AppColors.skyBlue,
+        foregroundColor: AppColors.white,
         title: const Text('Daftar Tugas'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_rounded),
@@ -109,18 +108,17 @@ class _TaskListScreenState extends State<TaskListScreen> {
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
             onPressed: _loadTasks,
-            tooltip: 'Refresh',
           ),
         ],
       ),
       body: _isLoading
           ? const Center(
-              child: CircularProgressIndicator(color: AppColors.teal))
+              child: CircularProgressIndicator(color: AppColors.skyBlue))
           : _tasks.isEmpty
               ? _buildEmptyState()
               : RefreshIndicator(
                   onRefresh: _loadTasks,
-                  color: AppColors.teal,
+                  color: AppColors.skyBlue,
                   child: ListView.builder(
                     padding: const EdgeInsets.all(16),
                     itemCount: _tasks.length,
@@ -134,7 +132,7 @@ class _TaskListScreenState extends State<TaskListScreen> {
                           padding: const EdgeInsets.only(right: 20),
                           margin: const EdgeInsets.only(bottom: 12),
                           decoration: BoxDecoration(
-                            color: Colors.red.shade500,
+                            color: Colors.red.shade400,
                             borderRadius: BorderRadius.circular(16),
                           ),
                           child: const Column(
@@ -143,13 +141,11 @@ class _TaskListScreenState extends State<TaskListScreen> {
                               Icon(Icons.delete_outline_rounded,
                                   color: Colors.white, size: 24),
                               SizedBox(height: 4),
-                              Text(
-                                'Hapus',
-                                style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600),
-                              ),
+                              Text('Hapus',
+                                  style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600)),
                             ],
                           ),
                         ),
@@ -173,32 +169,20 @@ class _TaskListScreenState extends State<TaskListScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            Icons.checklist_rounded,
-            size: 72,
-            color: AppColors.textHint.withOpacity(0.5),
-          ),
+          Icon(Icons.checklist_rounded,
+              size: 72, color: AppColors.textHint.withOpacity(0.4)),
           const SizedBox(height: 16),
-          const Text(
-            'Belum ada tugas',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textSecondary,
-            ),
-          ),
+          const Text('Belum ada tugas',
+              style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textSecondary)),
           const SizedBox(height: 8),
-          const Text(
-            'Tambahkan tugas dari halaman Beranda',
-            style: TextStyle(
-              fontSize: 13,
-              color: AppColors.textHint,
-            ),
-          ),
+          const Text('Tambahkan tugas dari menu Tugas',
+              style:
+                  TextStyle(fontSize: 13, color: AppColors.textHint)),
         ],
       ),
     );
   }
-
-  
 }

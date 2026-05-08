@@ -3,6 +3,13 @@ import '../theme/app_theme.dart';
 import '../database/db_helper.dart';
 import 'login_screen.dart';
 
+// ============================================================
+// SettingsScreen: Halaman Pengaturan
+// - Ganti password (fitur wajib BNSP)
+// - Info developer
+// - Logout
+// ============================================================
+
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
@@ -24,6 +31,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.dispose();
   }
 
+  // Ganti password ke SQLite
   Future<void> _changePassword() async {
     final oldPass = _oldPasswordController.text.trim();
     final newPass = _newPasswordController.text.trim();
@@ -32,7 +40,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _showSnackBar('Semua field harus diisi', isError: true);
       return;
     }
-
     if (newPass.length < 4) {
       _showSnackBar('Password baru minimal 4 karakter', isError: true);
       return;
@@ -40,8 +47,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     setState(() => _isLoading = true);
 
-    final db = DBHelper();
-    final success = await db.changePassword(oldPass, newPass);
+    final success = await DBHelper().changePassword(oldPass, newPass);
 
     setState(() => _isLoading = false);
 
@@ -58,25 +64,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: isError ? Colors.red.shade600 : AppColors.teal,
+        backgroundColor:
+            isError ? Colors.red.shade600 : AppColors.skyBlue,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10)),
         margin: const EdgeInsets.all(16),
       ),
     );
   }
 
+  // Dialog konfirmasi logout
   void _logout() {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      builder: (_) => AlertDialog(
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18)),
         title: const Text(
           'Keluar Aplikasi?',
           style: TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w700,
-          ),
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w700),
         ),
         content: const Text(
           'Anda akan kembali ke halaman login.',
@@ -85,23 +94,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text(
-              'Batal',
-              style: TextStyle(color: AppColors.textSecondary),
-            ),
+            child: const Text('Batal',
+                style: TextStyle(color: AppColors.textSecondary)),
           ),
           ElevatedButton(
             onPressed: () {
               Navigator.pushAndRemoveUntil(
                 context,
-                MaterialPageRoute(builder: (_) => const LoginScreen()),
+                MaterialPageRoute(
+                    builder: (_) => const LoginScreen()),
                 (route) => false,
               );
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.darkBrown,
+              backgroundColor: AppColors.skyBlue,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8)),
+                  borderRadius: BorderRadius.circular(10)),
             ),
             child: const Text('Keluar'),
           ),
@@ -113,58 +121,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.cream,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: AppColors.darkBrown,
-        foregroundColor: AppColors.cream,
+        backgroundColor: AppColors.skyBlue,
+        foregroundColor: AppColors.white,
+        elevation: 0,
         title: const Text('Pengaturan'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_rounded),
-          onPressed: () => Navigator.pop(context),
-        ),
+        automaticallyImplyLeading: false,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Ganti Password Section
-            _buildSectionTitle('GANTI PASSWORD', Icons.lock_reset_rounded),
+            // ── Ganti Password ──
+            _buildSectionTitle('GANTI PASSWORD',
+                Icons.lock_reset_rounded, AppColors.skyBlue),
             const SizedBox(height: 12),
 
             Container(
               padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: AppColors.white,
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.brown.withOpacity(0.08),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
+              decoration: _cardDecoration(AppColors.skyBlue),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Password Saat Ini
+                  // Password saat ini
                   _buildLabel('PASSWORD SAAT INI'),
                   const SizedBox(height: 8),
                   TextField(
                     controller: _oldPasswordController,
                     obscureText: !_oldVisible,
                     style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 14,
-                    ),
+                        color: AppColors.textPrimary, fontSize: 14),
                     decoration: InputDecoration(
                       hintText: 'Masukkan password saat ini',
                       filled: true,
-                      fillColor: AppColors.cream,
+                      fillColor: AppColors.background,
                       prefixIcon: const Icon(
                         Icons.lock_outline_rounded,
-                        color: AppColors.teal,
+                        color: AppColors.skyBlue,
                         size: 20,
                       ),
                       suffixIcon: IconButton(
@@ -183,23 +178,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
                   const SizedBox(height: 16),
 
-                  // Password Baru
+                  // Password baru
                   _buildLabel('PASSWORD BARU'),
                   const SizedBox(height: 8),
                   TextField(
                     controller: _newPasswordController,
                     obscureText: !_newVisible,
                     style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 14,
-                    ),
+                        color: AppColors.textPrimary, fontSize: 14),
                     decoration: InputDecoration(
                       hintText: 'Masukkan password baru',
                       filled: true,
-                      fillColor: AppColors.cream,
+                      fillColor: AppColors.background,
                       prefixIcon: const Icon(
                         Icons.lock_open_rounded,
-                        color: AppColors.gold,
+                        color: AppColors.sandy,
                         size: 20,
                       ),
                       suffixIcon: IconButton(
@@ -218,7 +211,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
                   const SizedBox(height: 20),
 
-                  // Simpan Button
+                  // Tombol simpan
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton.icon(
@@ -233,12 +226,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ),
                             )
                           : const Icon(Icons.save_rounded, size: 18),
-                      label:
-                          Text(_isLoading ? 'Menyimpan...' : 'SIMPAN PASSWORD'),
+                      label: Text(
+                          _isLoading ? 'Menyimpan...' : 'SIMPAN PASSWORD'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.teal,
+                        backgroundColor: AppColors.skyBlue,
                         foregroundColor: AppColors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        padding:
+                            const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -256,47 +250,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
             const SizedBox(height: 24),
 
-            // Developer Info Section
-            _buildSectionTitle('DEVELOPER', Icons.person_rounded),
+            // ── Developer Info ──
+            _buildSectionTitle(
+                'DEVELOPER', Icons.person_rounded, AppColors.sandy),
             const SizedBox(height: 12),
 
             Container(
               padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: AppColors.white,
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.brown.withOpacity(0.08),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
+              decoration: _cardDecoration(AppColors.sandy),
               child: Row(
                 children: [
-                  // Avatar
-                  Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [AppColors.teal, AppColors.darkBrown],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: const Icon(
-                      Icons.person_rounded,
-                      color: AppColors.cream,
-                      size: 34,
+                  // Avatar foto
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: Image.asset(
+                      'assets/images/fotoica.jpg',
+                      width: 64,
+                      height: 64,
+                      fit: BoxFit.cover,
                     ),
                   ),
 
                   const SizedBox(width: 16),
 
-                  // Info
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -316,7 +292,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               width: 6,
                               height: 6,
                               decoration: const BoxDecoration(
-                                color: AppColors.gold,
+                                color: AppColors.sandy,
                                 shape: BoxShape.circle,
                               ),
                             ),
@@ -330,12 +306,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 6),
                         Container(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: AppColors.teal.withOpacity(0.1),
+                            color: AppColors.skyBlue.withOpacity(0.12),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: const Text(
@@ -343,7 +319,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.teal,
+                              color: AppColors.skyBlue,
                               letterSpacing: 0.8,
                             ),
                           ),
@@ -357,7 +333,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
             const SizedBox(height: 24),
 
-            // Logout Button
+            // ── Logout button ──
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
@@ -365,8 +341,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 icon: const Icon(Icons.logout_rounded, size: 18),
                 label: const Text('KELUAR'),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.darkBrown,
-                  side: const BorderSide(color: AppColors.darkBrown, width: 1.5),
+                  foregroundColor: AppColors.textPrimary,
+                  side: const BorderSide(
+                      color: AppColors.steel, width: 1.5),
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -382,7 +359,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
             const SizedBox(height: 12),
 
-            // App Version
             Center(
               child: Text(
                 'Agenda Nusantara v1.0.0',
@@ -400,10 +376,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildSectionTitle(String title, IconData icon) {
+  BoxDecoration _cardDecoration(Color accentColor) {
+    return BoxDecoration(
+      color: AppColors.white,
+      borderRadius: BorderRadius.circular(20),
+      boxShadow: [
+        BoxShadow(
+          color: accentColor.withOpacity(0.08),
+          blurRadius: 14,
+          offset: const Offset(0, 4),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSectionTitle(String title, IconData icon, Color color) {
     return Row(
       children: [
-        Icon(icon, color: AppColors.gold, size: 18),
+        Icon(icon, color: color, size: 18),
         const SizedBox(width: 8),
         Text(
           title,

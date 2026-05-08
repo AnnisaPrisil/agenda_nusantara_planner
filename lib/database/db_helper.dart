@@ -166,4 +166,21 @@ class DBHelper {
     }
     return data;
   }
+
+  // Ambil tugas 30 hari ke depan untuk klasifikasi beranda
+  Future<List<Task>> getTasksNext30Days() async {
+    final db = await database;
+    final today = DateTime.now();
+    final limit = today.add(const Duration(days: 30));
+    final maps = await db.query(
+      'tasks',
+      where: 'due_date >= ? AND due_date <= ? AND is_done = 0',
+      whereArgs: [
+        today.toIso8601String().substring(0, 10),
+        limit.toIso8601String().substring(0, 10),
+      ],
+      orderBy: 'due_date ASC',
+    );
+    return maps.map((map) => Task.fromMap(map)).toList();
+  }
 }

@@ -4,6 +4,12 @@ import '../theme/app_theme.dart';
 import '../database/db_helper.dart';
 import '../model/task_model.dart';
 
+// ============================================================
+// AddTaskScreen: Halaman tambah tugas (full screen)
+// Dipertahankan untuk kompatibilitas, tapi di alur baru
+// tambah tugas sudah via modal di TaskScreen.
+// ============================================================
+
 class AddTaskScreen extends StatefulWidget {
   final String kategori; // 'penting' atau 'biasa'
 
@@ -21,8 +27,9 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
 
   bool get _isPenting => widget.kategori == 'penting';
 
+  // Warna sesuai kategori
   Color get _primaryColor =>
-      _isPenting ? AppColors.orange : AppColors.teal;
+      _isPenting ? AppColors.important : AppColors.skyBlue;
 
   @override
   void dispose() {
@@ -51,23 +58,17 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
         );
       },
     );
-
-    if (picked != null) {
-      setState(() => _selectedDate = picked);
-    }
+    if (picked != null) setState(() => _selectedDate = picked);
   }
 
   Future<void> _saveTask() async {
     final judul = _judulController.text.trim();
-    final deskripsi = _deskripsiController.text.trim();
-
     if (judul.isEmpty) {
       _showSnackBar('Judul tugas tidak boleh kosong', isError: true);
       return;
     }
-
     if (_selectedDate == null) {
-      _showSnackBar('Pilih tanggal jatuh tempo terlebih dahulu', isError: true);
+      _showSnackBar('Pilih tanggal jatuh tempo', isError: true);
       return;
     }
 
@@ -75,17 +76,15 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
 
     final task = Task(
       judul: judul,
-      deskripsi: deskripsi,
+      deskripsi: _deskripsiController.text.trim(),
       dueDate: DateFormat('yyyy-MM-dd').format(_selectedDate!),
       kategori: widget.kategori,
       createdAt: DateFormat('yyyy-MM-dd').format(DateTime.now()),
     );
 
-    final db = DBHelper();
-    await db.insertTask(task);
+    await DBHelper().insertTask(task);
 
     setState(() => _isLoading = false);
-
     _showSnackBar('Tugas berhasil disimpan!');
 
     await Future.delayed(const Duration(milliseconds: 800));
@@ -97,9 +96,11 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: isError ? Colors.red.shade600 : AppColors.teal,
+        backgroundColor:
+            isError ? Colors.red.shade600 : AppColors.skyBlue,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10)),
         margin: const EdgeInsets.all(16),
       ),
     );
@@ -108,13 +109,12 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.cream,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: AppColors.darkBrown,
-        foregroundColor: AppColors.cream,
+        backgroundColor: AppColors.skyBlue,
+        foregroundColor: AppColors.white,
         title: Text(
-          _isPenting ? 'Tambah Tugas Penting' : 'Tambah Tugas Biasa',
-        ),
+            _isPenting ? 'Tambah Tugas Penting' : 'Tambah Tugas Biasa'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_rounded),
           onPressed: () => Navigator.pop(context),
@@ -125,7 +125,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Kategori Badge
+            // Badge kategori
             Container(
               padding:
                   const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
@@ -133,8 +133,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                 color: _primaryColor.withOpacity(0.12),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: _primaryColor.withOpacity(0.3),
-                ),
+                    color: _primaryColor.withOpacity(0.3)),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -162,7 +161,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
 
             const SizedBox(height: 24),
 
-            // Form Card
+            // Form card
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
@@ -170,7 +169,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColors.brown.withOpacity(0.08),
+                    color: _primaryColor.withOpacity(0.08),
                     blurRadius: 16,
                     offset: const Offset(0, 4),
                   ),
@@ -179,7 +178,6 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Tanggal Jatuh Tempo
                   _buildLabel('TANGGAL JATUH TEMPO'),
                   const SizedBox(height: 8),
                   GestureDetector(
@@ -188,7 +186,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 16, vertical: 14),
                       decoration: BoxDecoration(
-                        color: AppColors.cream,
+                        color: AppColors.background,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: _selectedDate != null
@@ -199,13 +197,11 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                       ),
                       child: Row(
                         children: [
-                          Icon(
-                            Icons.calendar_today_rounded,
-                            color: _selectedDate != null
-                                ? _primaryColor
-                                : AppColors.textHint,
-                            size: 18,
-                          ),
+                          Icon(Icons.calendar_today_rounded,
+                              color: _selectedDate != null
+                                  ? _primaryColor
+                                  : AppColors.textHint,
+                              size: 18),
                           const SizedBox(width: 12),
                           Text(
                             _selectedDate != null
@@ -220,10 +216,8 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                             ),
                           ),
                           const Spacer(),
-                          Icon(
-                            Icons.arrow_drop_down_rounded,
-                            color: AppColors.textHint,
-                          ),
+                          Icon(Icons.arrow_drop_down_rounded,
+                              color: AppColors.textHint),
                         ],
                       ),
                     ),
@@ -231,59 +225,49 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
 
                   const SizedBox(height: 20),
 
-                  // Judul Tugas
                   _buildLabel('JUDUL TUGAS'),
                   const SizedBox(height: 8),
                   TextField(
                     controller: _judulController,
                     style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 14,
-                    ),
+                        color: AppColors.textPrimary, fontSize: 14),
                     decoration: InputDecoration(
                       hintText: _isPenting
                           ? 'Contoh: Submit laporan'
                           : 'Contoh: Beli buah',
                       filled: true,
-                      fillColor: AppColors.cream,
-                      prefixIcon: Icon(
-                        Icons.title_rounded,
-                        color: _primaryColor,
-                        size: 20,
-                      ),
+                      fillColor: AppColors.background,
+                      prefixIcon: Icon(Icons.title_rounded,
+                          color: _primaryColor, size: 20),
                     ),
                   ),
 
                   const SizedBox(height: 20),
 
-                  // Deskripsi
                   _buildLabel('DESKRIPSI'),
                   const SizedBox(height: 8),
                   TextField(
                     controller: _deskripsiController,
                     maxLines: 4,
                     style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 14,
-                    ),
+                        color: AppColors.textPrimary, fontSize: 14),
                     decoration: InputDecoration(
                       hintText: 'Jelaskan detail tugas...',
                       filled: true,
-                      fillColor: AppColors.cream,
+                      fillColor: AppColors.background,
                       alignLabelWithHint: true,
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: AppColors.divider),
-                      ),
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide:
+                              const BorderSide(color: AppColors.divider)),
                       enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: AppColors.divider),
-                      ),
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide:
+                              const BorderSide(color: AppColors.divider)),
                       focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide:
-                            BorderSide(color: _primaryColor, width: 1.5),
-                      ),
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(
+                              color: _primaryColor, width: 1.5)),
                     ),
                   ),
                 ],
@@ -292,7 +276,6 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
 
             const SizedBox(height: 28),
 
-            // Simpan Button
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
@@ -302,10 +285,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                         height: 18,
                         width: 18,
                         child: CircularProgressIndicator(
-                          color: AppColors.white,
-                          strokeWidth: 2,
-                        ),
-                      )
+                            color: AppColors.white, strokeWidth: 2))
                     : const Icon(Icons.save_rounded),
                 label: Text(_isLoading ? 'Menyimpan...' : 'SIMPAN'),
                 style: ElevatedButton.styleFrom(
@@ -313,8 +293,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                   foregroundColor: AppColors.white,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
+                      borderRadius: BorderRadius.circular(14)),
                   textStyle: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
