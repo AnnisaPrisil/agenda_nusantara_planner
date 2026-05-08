@@ -148,21 +148,42 @@ class DBHelper {
     return Sqflite.firstIntValue(result) ?? 0;
   }
 
-  // Data grafik: tugas selesai per hari (7 hari terakhir)
-  Future<Map<String, int>> getDonePerDay() async {
+  // Data grafik: tugas selesai per hari dalam rentang [startDate, endDate]
+  // Format tanggal: 'yyyy-MM-dd'. Jika null, ambil 7 hari terakhir.
+  Future<Map<String, int>> getDonePerDay({
+    String? startDate,
+    String? endDate,
+  }) async {
     final db = await database;
-    final result = await db.rawQuery('''
-      SELECT created_at, COUNT(*) as count 
-      FROM tasks 
-      WHERE is_done = 1 
-      GROUP BY created_at 
-      ORDER BY created_at DESC 
-      LIMIT 7
-    ''');
 
-    Map<String, int> data = {};
-    for (var row in result) {
-      data[row['created_at'].toString()] = (row['count'] as int);
+    late List<Map<String, Object?>> result;
+
+    if (startDate != null && endDate != null) {
+      // Filter sesuai rentang minggu yang dipilih
+      result = await db.rawQuery('''
+        SELECT substr(created_at, 1, 10) as day, COUNT(*) as count
+        FROM tasks
+        WHERE is_done = 1
+          AND substr(created_at, 1, 10) >= ?
+          AND substr(created_at, 1, 10) <= ?
+        GROUP BY day
+        ORDER BY day ASC
+      ''', [startDate, endDate]);
+    } else {
+      // Fallback: semua data yang sudah selesai, dikelompokkan per hari
+      result = await db.rawQuery('''
+        SELECT substr(created_at, 1, 10) as day, COUNT(*) as count
+        FROM tasks
+        WHERE is_done = 1
+        GROUP BY day
+        ORDER BY day DESC
+        LIMIT 7
+      ''');
+    }
+
+    final Map<String, int> data = {};
+    for (final row in result) {
+      data[row['day'].toString()] = (row['count'] as int);
     }
     return data;
   }

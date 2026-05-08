@@ -784,6 +784,16 @@ class _AddTaskModalState extends State<_AddTaskModal> {
                         },
                       ),
                       _buildQuickChip(
+                        label: '5 Hari Kemudian',
+                        date: DateTime(today.year, today.month, today.day)
+                            .add(const Duration(days: 5)),
+                        selected: tempDate,
+                        onSelected: (date) {
+                          setModalState(() => tempDate = date);
+                          setState(() => _selectedDate = date);
+                        },
+                      ),
+                      _buildQuickChip(
                         label: 'Hari Minggu ini',
                         date: _getSundayThisWeek(today),
                         selected: tempDate,

@@ -286,7 +286,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                   // Footer
                   Text(
-                    'cancernxx © 2026. All rights reserved.',
+                    'cancernxx © 2026. All rights reserved',
                     style: TextStyle(
                       fontSize: 12,
                       color: AppColors.textHint.withOpacity(0.9),

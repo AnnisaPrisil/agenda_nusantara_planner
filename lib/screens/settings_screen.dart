@@ -361,7 +361,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
             Center(
               child: Text(
-                'Agenda Nusantara v1.0.0',
+                'cancernxx © 2026. All rights reserved',
                 style: TextStyle(
                   fontSize: 12,
                   color: AppColors.textSecondary.withOpacity(0.5),

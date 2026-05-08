@@ -29,6 +29,9 @@ class HomeScreenState extends State<HomeScreen> {
   List<Task> _next30Tasks = [];
   bool _isLoading = true;
 
+  // 0 = minggu ini, -1 = minggu lalu, +1 = minggu depan
+  int _weekOffset = 0;
+
   @override
   void initState() {
     super.initState();
@@ -41,7 +44,19 @@ class HomeScreenState extends State<HomeScreen> {
     final db = DBHelper();
     final done = await db.countDone();
     final notDone = await db.countNotDone();
-    final chart = await db.getDonePerDay();
+
+    // Hitung rentang minggu berdasarkan offset
+    final today = DateTime.now();
+    final startOfCurrentWeek = today.subtract(Duration(days: today.weekday - 1));
+    final startOfWeek =
+        startOfCurrentWeek.add(Duration(days: _weekOffset * 7));
+    final endOfWeek = startOfWeek.add(const Duration(days: 6));
+    final keyFmt = DateFormat('yyyy-MM-dd');
+
+    final chart = await db.getDonePerDay(
+      startDate: keyFmt.format(startOfWeek),
+      endDate: keyFmt.format(endOfWeek),
+    );
     final next30 = await db.getTasksNext30Days();
     setState(() {
       _totalDone = done;
@@ -59,6 +74,53 @@ class HomeScreenState extends State<HomeScreen> {
     if (hour < 15) return 'Selamat Siang';
     if (hour < 18) return 'Selamat Sore';
     return 'Selamat Malam';
+  }
+
+  List<_WeekChartPoint> _buildWeekPoints() {
+    final today = DateTime.now();
+    final startOfCurrentWeek =
+        today.subtract(Duration(days: today.weekday - 1));
+    final start =
+        startOfCurrentWeek.add(Duration(days: _weekOffset * 7));
+    final keyFormat = DateFormat('yyyy-MM-dd');
+    final dayFormat = DateFormat('EEE', 'id_ID');
+    final dateFormat = DateFormat('d/M', 'id_ID');
+
+    return List.generate(7, (index) {
+      final date = start.add(Duration(days: index));
+      final key = keyFormat.format(date);
+      final count = _chartData[key] ?? 0;
+      return _WeekChartPoint(
+        date: date,
+        label: dayFormat.format(date),
+        dateLabel: dateFormat.format(date),
+        count: count,
+      );
+    });
+  }
+
+  String _buildWeekRangeLabel(List<_WeekChartPoint> points) {
+    if (points.isEmpty) return '';
+    final rangeFormat = DateFormat('d MMM', 'id_ID');
+    if (_weekOffset == 0) {
+      return 'Minggu ini (${rangeFormat.format(points.first.date)} - '
+          '${rangeFormat.format(points.last.date)})';
+    } else if (_weekOffset < 0) {
+      final w = _weekOffset.abs();
+      return '$w minggu lalu (${rangeFormat.format(points.first.date)} - '
+          '${rangeFormat.format(points.last.date)})';
+    } else {
+      return '$_weekOffset minggu depan (${rangeFormat.format(points.first.date)} - '
+          '${rangeFormat.format(points.last.date)})';
+    }
+  }
+
+  int _getMaxCount(List<_WeekChartPoint> points) {
+    var maxCount = 0;
+    for (final point in points) {
+      if (point.count > maxCount) maxCount = point.count;
+    }
+    return maxCount;
   }
 
   @override
@@ -256,6 +318,12 @@ class HomeScreenState extends State<HomeScreen> {
 
   // ── BAR CHART ─────────────────────────────────────────────
   Widget _buildChartCard() {
+    final weekPoints = _buildWeekPoints();
+    final maxCount = _getMaxCount(weekPoints);
+    final hasData = maxCount > 0;
+    final weekRange = _buildWeekRangeLabel(weekPoints);
+    final interval = maxCount <= 5 ? 1 : maxCount <= 10 ? 2 : 5;
+
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -285,13 +353,62 @@ class HomeScreenState extends State<HomeScreen> {
                     color: AppColors.skyBlue, size: 18),
               ),
               const SizedBox(width: 10),
-              const Text(
-                'Penyelesaian tugas harian',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+              const Expanded(
+                child: Text(
+                  'Penyelesaian Tugas Harian',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 8),
+
+          // Navigasi minggu: < label range >
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              // Tombol minggu sebelumnya
+              _buildNavButton(
+                icon: Icons.chevron_left_rounded,
+                onTap: () {
+                  setState(() => _weekOffset--);
+                  loadData();
+                },
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: AppColors.background,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.divider),
+                  ),
+                  child: Text(
+                    weekRange.isNotEmpty ? weekRange : '–',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textSecondary,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              // Tombol minggu berikutnya
+              _buildNavButton(
+                icon: Icons.chevron_right_rounded,
+                onTap: () {
+                  setState(() => _weekOffset++);
+                  loadData();
+                },
               ),
             ],
           ),
@@ -300,8 +417,8 @@ class HomeScreenState extends State<HomeScreen> {
 
           // Bar chart (fl_chart)
           SizedBox(
-            height: 140,
-            child: _chartData.isEmpty
+            height: 160,
+            child: !hasData
                 ? Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -321,33 +438,40 @@ class HomeScreenState extends State<HomeScreen> {
                   )
                 : BarChart(
                     BarChartData(
-                      alignment: BarChartAlignment.spaceAround,
-                      maxY: (_chartData.values.isEmpty
-                              ? 5
-                              : _chartData.values
-                                      .reduce((a, b) => a > b ? a : b) +
-                                  2)
-                          .toDouble(),
+                      alignment: BarChartAlignment.spaceBetween,
+                      maxY: maxCount.toDouble(),
                       barTouchData: BarTouchData(enabled: false),
                       titlesData: FlTitlesData(
                         show: true,
                         bottomTitles: AxisTitles(
                           sideTitles: SideTitles(
                             showTitles: true,
+                            reservedSize: 36,
                             getTitlesWidget: (value, meta) {
-                              final keys = _chartData.keys.toList();
-                              if (value.toInt() < keys.length) {
-                                final date = keys[value.toInt()];
+                              final idx = value.toInt();
+                              if (idx < weekPoints.length) {
+                                final pt = weekPoints[idx];
                                 return Padding(
                                   padding: const EdgeInsets.only(top: 4),
-                                  child: Text(
-                                    date.length >= 5
-                                        ? date.substring(5)
-                                        : date,
-                                    style: const TextStyle(
-                                      fontSize: 9,
-                                      color: AppColors.textSecondary,
-                                    ),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        pt.label,
+                                        style: const TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.textPrimary,
+                                        ),
+                                      ),
+                                      Text(
+                                        pt.dateLabel,
+                                        style: const TextStyle(
+                                          fontSize: 9,
+                                          color: AppColors.textSecondary,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 );
                               }
@@ -358,9 +482,10 @@ class HomeScreenState extends State<HomeScreen> {
                         leftTitles: AxisTitles(
                           sideTitles: SideTitles(
                             showTitles: true,
-                            reservedSize: 24,
+                            reservedSize: 26,
+                            interval: interval.toDouble(),
                             getTitlesWidget: (value, meta) {
-                              if (value % 1 == 0) {
+                              if (value % interval == 0) {
                                 return Text(
                                   value.toInt().toString(),
                                   style: const TextStyle(
@@ -387,8 +512,7 @@ class HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
                       borderData: FlBorderData(show: false),
-                      barGroups: _chartData.entries
-                          .toList()
+                      barGroups: weekPoints
                           .asMap()
                           .entries
                           .map((entry) {
@@ -396,7 +520,7 @@ class HomeScreenState extends State<HomeScreen> {
                           x: entry.key,
                           barRods: [
                             BarChartRodData(
-                              toY: entry.value.value.toDouble(),
+                              toY: entry.value.count.toDouble(),
                               // Gradasi aqua → sky blue
                               gradient: const LinearGradient(
                                 colors: [
@@ -406,7 +530,7 @@ class HomeScreenState extends State<HomeScreen> {
                                 begin: Alignment.bottomCenter,
                                 end: Alignment.topCenter,
                               ),
-                              width: 18,
+                              width: 16,
                               borderRadius: const BorderRadius.only(
                                 topLeft: Radius.circular(6),
                                 topRight: Radius.circular(6),
@@ -419,6 +543,26 @@ class HomeScreenState extends State<HomeScreen> {
                   ),
           ),
         ],
+      ),
+    );
+  }
+
+  // Tombol navigasi chart (< >)
+  Widget _buildNavButton(
+      {required IconData icon, required VoidCallback onTap}) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: AppColors.skyBlue.withOpacity(0.1),
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: AppColors.skyBlue.withOpacity(0.3),
+          ),
+        ),
+        child: Icon(icon, size: 18, color: AppColors.skyBlue),
       ),
     );
   }
@@ -593,4 +737,18 @@ class HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+}
+
+class _WeekChartPoint {
+  final DateTime date;
+  final String label;     // Nama hari singkat: Sen, Sel, ...
+  final String dateLabel; // Tanggal: d/M, misal 5/5
+  final int count;
+
+  const _WeekChartPoint({
+    required this.date,
+    required this.label,
+    required this.dateLabel,
+    required this.count,
+  });
 }
