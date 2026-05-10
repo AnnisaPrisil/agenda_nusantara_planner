@@ -3,6 +3,7 @@ import '../theme/app_theme.dart';
 import 'home_screen.dart';
 import 'task_screen.dart';
 import 'settings_screen.dart';
+import '../widgets/back_blocker.dart';
 
 // ============================================================
 // MainScreen: wrapper Bottom Navigation Bar
@@ -42,45 +43,47 @@ class _MainScreenState extends State<MainScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(
-        index: _currentIndex,
-        children: _pages,
-      ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: AppColors.white,
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.skyBlue.withOpacity(0.12),
-              blurRadius: 20,
-              offset: const Offset(0, -4),
-            ),
-          ],
+    return BackBlocker(
+      child: Scaffold(
+        body: IndexedStack(
+          index: _currentIndex,
+          children: _pages,
         ),
-        child: SafeArea(
-          child: Padding(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _buildNavItem(
-                  index: 0,
-                  icon: Icons.home_rounded,
-                  label: 'ProgressKu',
-                ),
-                _buildNavItem(
-                  index: 1,
-                  icon: Icons.task_alt_rounded,
-                  label: 'Tugas',
-                ),
-                _buildNavItem(
-                  index: 2,
-                  icon: Icons.settings_rounded,
-                  label: 'Pengaturan',
-                ),
-              ],
+        bottomNavigationBar: Container(
+          decoration: BoxDecoration(
+            color: AppColors.white,
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.skyBlue.withOpacity(0.12),
+                blurRadius: 20,
+                offset: const Offset(0, -4),
+              ),
+            ],
+          ),
+          child: SafeArea(
+            child: Padding(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  _buildNavItem(
+                    index: 0,
+                    icon: Icons.home_rounded,
+                    label: 'ProgressKu',
+                  ),
+                  _buildNavItem(
+                    index: 1,
+                    icon: Icons.task_alt_rounded,
+                    label: 'Tugas',
+                  ),
+                  _buildNavItem(
+                    index: 2,
+                    icon: Icons.settings_rounded,
+                    label: 'Pengaturan',
+                  ),
+                ],
+              ),
             ),
           ),
         ),
