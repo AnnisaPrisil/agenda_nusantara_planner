@@ -13,8 +13,14 @@ import '../model/task_model.dart';
 class TaskCard extends StatelessWidget {
   final Task task;
   final VoidCallback onToggle;
+  final VoidCallback? onOpenDetail;
 
-  const TaskCard({super.key, required this.task, required this.onToggle});
+  const TaskCard({
+    super.key,
+    required this.task,
+    required this.onToggle,
+    this.onOpenDetail,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -34,6 +40,8 @@ class TaskCard extends StatelessWidget {
       formattedDate = DateFormat('dd MMM yyyy', 'id_ID').format(date);
     } catch (_) {}
 
+    final detailHandler = onOpenDetail ?? onToggle;
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
@@ -52,7 +60,7 @@ class TaskCard extends StatelessWidget {
         ],
       ),
       child: InkWell(
-        onTap: onToggle,
+        onTap: detailHandler,
         borderRadius: BorderRadius.circular(16),
         child: Padding(
           padding: const EdgeInsets.all(14),

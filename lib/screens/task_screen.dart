@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../theme/app_theme.dart';
 import '../database/db_helper.dart';
 import '../model/task_model.dart';
+import '../widgets/task_card.dart';
 
 // ============================================================
 // TaskScreen: Halaman Tugas (menu kedua bottom nav)
@@ -134,6 +135,16 @@ class _TaskScreenState extends State<TaskScreen> {
         initialKategori: initialKategori,
         lockKategori: true,
       ),
+    );
+  }
+
+  void _showTaskDetail(Task task) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => TaskDetailSheet(task: task),
     );
   }
 
@@ -483,79 +494,97 @@ class _TaskScreenState extends State<TaskScreen> {
         ? AppColors.skyBlue
         : AppColors.steel;
     final isDone = task.isDone == 1;
+    final hasDescription = task.deskripsi.trim().isNotEmpty;
     final dueDate = _parseDueDate(task);
     final isOverdue = _dateOnly(dueDate)
         .isBefore(_dateOnly(DateTime.now())) && !isDone;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: isDone
-            ? AppColors.white.withOpacity(0.8)
-            : AppColors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.divider),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Checkbox(
-            value: isDone,
-            onChanged: (_) => _toggleDone(task),
-            shape: const CircleBorder(),
-            activeColor: categoryColor,
-            checkColor: Colors.white,
-            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            visualDensity: VisualDensity.compact,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        task.judul,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: isDone
-                              ? AppColors.textHint
-                              : AppColors.textPrimary,
-                          decoration:
-                              isDone ? TextDecoration.lineThrough : null,
+    return GestureDetector(
+      onTap: () => _showTaskDetail(task),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: isDone
+              ? AppColors.white.withOpacity(0.8)
+              : AppColors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.divider),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Checkbox(
+              value: isDone,
+              onChanged: (_) => _toggleDone(task),
+              shape: const CircleBorder(),
+              activeColor: categoryColor,
+              checkColor: Colors.white,
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              visualDensity: VisualDensity.compact,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          task.judul,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: isDone
+                                ? AppColors.textHint
+                                : AppColors.textPrimary,
+                            decoration:
+                                isDone ? TextDecoration.lineThrough : null,
+                          ),
                         ),
                       ),
-                    ),
-                    _buildCategoryBadge(categoryLabel, categoryColor),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    const Icon(Icons.calendar_today_rounded,
-                        size: 12, color: AppColors.textHint),
-                    const SizedBox(width: 6),
+                      _buildCategoryBadge(categoryLabel, categoryColor),
+                    ],
+                  ),
+                  if (hasDescription) ...[
+                    const SizedBox(height: 4),
                     Text(
-                      _formatDate(dueDate),
+                      task.deskripsi,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 11,
-                        color: isOverdue
-                            ? AppColors.important
-                            : AppColors.textHint,
-                        fontWeight:
-                            isOverdue ? FontWeight.w700 : FontWeight.w500,
+                        fontSize: 12,
+                        color: isDone
+                            ? AppColors.textHint
+                            : AppColors.textSecondary,
                       ),
                     ),
                   ],
-                ),
-              ],
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      const Icon(Icons.calendar_today_rounded,
+                          size: 12, color: AppColors.textHint),
+                      const SizedBox(width: 6),
+                      Text(
+                        _formatDate(dueDate),
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: isOverdue
+                              ? AppColors.important
+                              : AppColors.textHint,
+                          fontWeight:
+                              isOverdue ? FontWeight.w700 : FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

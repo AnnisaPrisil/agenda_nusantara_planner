@@ -6,8 +6,14 @@ import '../model/task_model.dart';
 class TaskCard extends StatelessWidget {
 	final Task task;
 	final VoidCallback onToggle;
+	final VoidCallback? onOpenDetail;
 
-	const TaskCard({super.key, required this.task, required this.onToggle});
+	const TaskCard({
+		super.key,
+		required this.task,
+		required this.onToggle,
+		this.onOpenDetail,
+	});
 
 	@override
 	Widget build(BuildContext context) {
@@ -32,6 +38,8 @@ class TaskCard extends StatelessWidget {
 			formattedDate = DateFormat('dd MMM yyyy', 'id_ID').format(date);
 		} catch (_) {}
 
+		final detailHandler = onOpenDetail ?? onToggle;
+
 		return Container(
 			margin: const EdgeInsets.only(bottom: 12),
 			decoration: BoxDecoration(
@@ -50,7 +58,7 @@ class TaskCard extends StatelessWidget {
 				],
 			),
 			child: InkWell(
-				onTap: onToggle,
+				onTap: detailHandler,
 				borderRadius: BorderRadius.circular(16),
 				child: Padding(
 					padding: const EdgeInsets.all(14),
@@ -151,6 +159,170 @@ class TaskCard extends StatelessWidget {
 							),
 						],
 					),
+				),
+			),
+		);
+	}
+}
+
+class TaskDetailSheet extends StatelessWidget {
+	final Task task;
+
+	const TaskDetailSheet({super.key, required this.task});
+
+	String _formatDate(String raw) {
+		try {
+			final date = DateTime.parse(raw);
+			return DateFormat('dd MMMM yyyy', 'id_ID').format(date);
+		} catch (_) {
+			return raw;
+		}
+	}
+
+	String _kategoriLabel(String value) {
+		if (value == 'penting') return 'Penting';
+		if (value == 'biasa') return 'Biasa';
+		return 'Tidak ada kategori';
+	}
+
+	Color _kategoriColor(String value) {
+		if (value == 'penting') return AppColors.important;
+		if (value == 'biasa') return AppColors.skyBlue;
+		return AppColors.steel;
+	}
+
+	@override
+	Widget build(BuildContext context) {
+		final label = _kategoriLabel(task.kategori);
+		final color = _kategoriColor(task.kategori);
+		final hasDescription = task.deskripsi.trim().isNotEmpty;
+		final isDone = task.isDone == 1;
+
+		return Container(
+			padding: EdgeInsets.fromLTRB(
+				20,
+				12,
+				20,
+				24 + MediaQuery.of(context).viewInsets.bottom,
+			),
+			decoration: const BoxDecoration(
+				color: AppColors.white,
+				borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+			),
+			child: SingleChildScrollView(
+				child: Column(
+					crossAxisAlignment: CrossAxisAlignment.start,
+					children: [
+						Center(
+							child: Container(
+								width: 40,
+								height: 4,
+								margin: const EdgeInsets.only(bottom: 12),
+								decoration: BoxDecoration(
+									color: AppColors.divider,
+									borderRadius: BorderRadius.circular(4),
+								),
+							),
+						),
+						Row(
+							crossAxisAlignment: CrossAxisAlignment.start,
+							children: [
+								Expanded(
+									child: Text(
+										task.judul,
+										style: const TextStyle(
+											fontSize: 18,
+											fontWeight: FontWeight.w700,
+											color: AppColors.textPrimary,
+										),
+									),
+								),
+								const SizedBox(width: 8),
+								Container(
+									padding: const EdgeInsets.symmetric(
+										horizontal: 8, vertical: 4),
+									decoration: BoxDecoration(
+										color: color.withOpacity(0.12),
+										borderRadius: BorderRadius.circular(12),
+									),
+									child: Text(
+										label,
+										style: TextStyle(
+											fontSize: 11,
+											fontWeight: FontWeight.w700,
+											color: color,
+										),
+									),
+								),
+							],
+						),
+						const SizedBox(height: 10),
+						Row(
+							children: [
+								const Icon(
+									Icons.calendar_today_rounded,
+									size: 14,
+									color: AppColors.textHint,
+								),
+								const SizedBox(width: 6),
+								Text(
+									_formatDate(task.dueDate),
+									style: const TextStyle(
+										fontSize: 12,
+										color: AppColors.textSecondary,
+										fontWeight: FontWeight.w600,
+									),
+								),
+								const SizedBox(width: 12),
+								Container(
+									padding: const EdgeInsets.symmetric(
+										horizontal: 8, vertical: 3),
+									decoration: BoxDecoration(
+										color: isDone
+											? AppColors.aqua.withOpacity(0.2)
+											: AppColors.background,
+										borderRadius: BorderRadius.circular(10),
+										border: Border.all(
+											color: isDone
+												? AppColors.aqua.withOpacity(0.6)
+												: AppColors.divider,
+										),
+									),
+									child: Text(
+										isDone ? 'Selesai' : 'Belum selesai',
+										style: TextStyle(
+											fontSize: 10,
+											fontWeight: FontWeight.w700,
+											color: isDone
+												? AppColors.skyBlue
+												: AppColors.textSecondary,
+										),
+									),
+								),
+							],
+						),
+						const SizedBox(height: 16),
+						const Text(
+							'DESKRIPSI',
+							style: TextStyle(
+								fontSize: 11,
+								fontWeight: FontWeight.w700,
+								color: AppColors.textSecondary,
+								letterSpacing: 1.1,
+							),
+						),
+						const SizedBox(height: 6),
+						Text(
+							hasDescription ? task.deskripsi : 'Tidak ada deskripsi',
+							style: TextStyle(
+								fontSize: 13,
+								color: hasDescription
+									? AppColors.textPrimary
+									: AppColors.textHint,
+								height: 1.4,
+							),
+						),
+					],
 				),
 			),
 		);

@@ -92,6 +92,16 @@ class _TaskListScreenState extends State<TaskListScreen> {
     }
   }
 
+  void _showTaskDetail(Task task) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => TaskDetailSheet(task: task),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -156,6 +166,7 @@ class _TaskListScreenState extends State<TaskListScreen> {
                         child: TaskCard(
                           task: task,
                           onToggle: () => _toggleDone(task),
+                          onOpenDetail: () => _showTaskDetail(task),
                         ),
                       );
                     },
